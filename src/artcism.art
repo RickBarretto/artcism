@@ -1,127 +1,70 @@
 ;; author: « RickBarretto
-;; year: 2025
+;; year: 2025-2026
 ;; licence: « MIT
 ;; version: 1.0.0
 ;; repository: « https://github.com/RickBarretto/artcism
-;;
-;; warning: {
-;;    Never import this as lean, or this will break the whole code.
-;;    At least, for now. This may change in future updates.
-;; }
 
-import.version: 3.0.0 {unitt}!
+; Artcism's DSL is an adapter over Unitt v4. Test registration, assertions,
+; execution, async work, and statuses belong to Unitt.
+import.branch:"v4" "https://github.com/RickBarretto/unitt"!
 
 exercism: store.json ~"results.json"
+artcismState: #[definitions: []]
+artcismDebug: event 'artcismDebug
 
-unittIt: new 'it
-unittTest: new 'test
-
-
-it: $[description :string testCase :block][
-    ;; wraps unitt's `it` behavior
-
-    ; erases the test case if this must be skipped
-    ; basically the same as run an empty block.
-    if attr 'skip -> testCase: []
-
-    __assertions: []
-    __output: ""
-
-    expects: $[condition :block][
-        ; It's internal function to be used inside the testCase block.
-
-        ; The injected function wrapped into a block that will evaluate the expression.
-        ; This function is injected by using: .be:, .to: or .to.be:
-        __fn: @[attr 'with attr 'to attr 'be ] | filter => null?
-
-        ; If there is a function to be applied
-        ; this keyword will be put into the condition block.
-        if not? empty? __fn -> 
-            condition: prepend condition @[to :word last __fn]
-        
-        ; Then appends the this assertion into the internal assertion list.
-        '__assertions ++ @[condition]
-    ]
-
-    debug: $[value :any][
-        __format: (attr 'fmt) ?? express value
-        __buffer: ~"|__format| |type value|\n"
-        append '__output __buffer
-        truncate '__output 500
-
-        new value
-    ]
-
-    ; Alternative alias for the `expects` function.
-    assert: var 'expects
-
-    error: try [do testCase]
-
-    __assertion: first __assertions 
-
-    __exercism: #[
-        name: description
-        status: (equal? @__assertion @[true])? -> "pass" -> "fail"
-        message: _repr [__assertion]
-        output: __output
-        test_code: express.pretty testCase
-    ]
-
-    __assertionsStatus: map __assertions '__assertion [
-         @[_repr __assertion, equal? @__assertion @[true]]
-    ]
-
-    __local_spec: #[
-        description: description
-        assertions: __assertionsStatus
-    ]
-
-    switch 'standalone = __unitt__scope [
-        unitt\standalone: unitt\standalone ++ __local_spec
-    ][
-        __unitt_spec\tests: __unitt_spec\tests ++ __local_spec
-    ]
-
-    if error? error [
-        exercism\status: "error"
-        exercism\message: to :string error
-
-        ensure.that: "Rule #9: status: is `error' for uncaught exception" 
-            ->  "error" = exercism\status
-        ensure.that: "Rule #9: message: displays uncaught exception"
-            -> (to :string error) = exercism\message
-    ]
-
-    if empty? testCase [
-        exercism\status: "error"
-        exercism\message: "Empty test or skipped."
-
-        ensure.that: "Rule #9: status: is `error' for skipped tests" 
-            ->  "error" = exercism\status
-        ensure.that: "Rule #9: message: displays reason"
-            -> or? in? "empty" lower exercism\message
-                   in? "skipped" lower exercism\message
-    ]
-
-    if "fail" = __exercism\status [
-        exercism\status: "fail"
-    ]
-
-    ensure.that: "Rule #7: name: must be human-readable"
-        -> description = __exercism\name
-
-    ensure.that: "Rule #8: test_code: must be testCase"
-        -> __exercism\test_code = express.pretty testCase
-
-    ensure.that: "Rule #9: status: must be valid"
-        -> in? __exercism\status ["fail" "pass" "error"]
-
-    ensure.that: "Rule #12: must have :message"
-        -> string? __exercism\message
-
-    exercism\tests: exercism\tests ++ __exercism
-
+; Debug output crosses task/process boundaries as an event, so async cases
+; retain the same output capture behavior as synchronous cases.
+on.with:'payload artcismDebug [
+    definition: artcismState\definitions\[payload\index]
+    definition\output: definition\output ++ payload\text
+    truncate 'definition\output 500
 ]
 
-; Alternative alias for the `it` function.
+unittIt: var 'it
+
+it: $[description :string testCase :block][
+    options: attrs
+    skipped?: (key? options 'skip)? -> (options\skip ?? false) -> false
+    async?: (key? options 'async)? -> (options\async ?? false) -> false
+    index: size artcismState\definitions
+    definition: #[name: description testCode: express.pretty testCase output: ""]
+    append 'artcismState\definitions definition
+
+    wrapped: [
+        debug: $[value :any][
+            format: (attr 'fmt) ?? express value
+            text: ~"|format| |type value|\n"
+            emit.with: #[index: index text: text] artcismDebug
+            new value
+        ]
+        do testCase
+    ]
+
+    switch skipped? [
+        unittIt.skip description wrapped
+    ][
+        switch async? [
+            unittIt.async description wrapped
+        ][
+            unittIt description wrapped
+        ]
+    ]
+]
+
 test: var 'it
+assert: var 'expects
+
+if standalone? ::
+    describe "Artcism adapter" [
+        it "uses Unitt assertions" [
+            expects -> true
+        ]
+        it.async "captures debug output from async cases" [
+            value: debug.fmt: "value: |value|" 42
+            expects.be: 'equal? @[42 value]
+        ]
+    ]
+
+on BeforeExit [
+    exercism\definitions: artcismState\definitions
+]

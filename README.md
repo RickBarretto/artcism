@@ -154,9 +154,26 @@ This will show you:
 
 {Art}cism has compatibility with [`unitt`](unitt.pkgr.art) by using it behind the scenes by importing it and wrapping some functions. Technically, you can run any {Art}cism learning module with `unitt` wich will display you useful informations and also is suitable for CI/CD pipelining. If you notice some inconsistency between {Art}cism and `unitt`, please open an issue on this repository and let me know.
 
-While `unitt` is very good for CI integration and run multiple files into a set directory, {Art}cism was intented to be used for single files, with single assertions tests and no terminal output at all.
+Artcism 2 uses Unitt 4 for test registration, assertions, async execution, and status reporting. Its command runs Unitt with `--reporter:json` and converts that structured report into Exercism's `results.json` format. This keeps Artcism focused on the Exercism contract while avoiding a second test runner implementation.
 
-Use each one for their own purposes. Don't try to use {Art}cism as testing library, `unitt` is your right choice for those purposes.
+The public DSL remains `describe`, `it`, and `expects`, with `suite`, `test`, and `assert` as aliases. The `it.async` attribute is supported. The `debug` helper still captures formatted output in each Exercism test result, including output from async tests.
+
+```art
+import {artcism}!
+
+describe "string helpers" [
+    it.async "reports a value" [
+        text: debug.fmt: "value: |value|" "hello"
+        expects.be: 'equal? @["hello" text]
+    ]
+]
+```
+
+Arturo's event system transports captured `debug` output back to the Artcism runner, so async cases can report it without sharing a mutable output buffer. Unitt's JSON reporter supplies the final statuses and assertion expressions.
+
+Artcism 2 targets Arturo 0.11 and compatible nightlies, with Unitt 4. Until Unitt 4 is released, this branch imports Unitt's `v4` branch directly.
+
+Artcism keeps its single-exercise runner purpose; Unitt provides the execution and result model underneath it.
 
 ### *Rpec-ish API*
 
