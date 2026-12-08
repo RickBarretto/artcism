@@ -20,37 +20,34 @@ The output must be `results.json`.
 ### Rule #3 - Status attribute
 - `status:` must be `pass`, `fail` or `error`
 
-### Rule #4 - No Unitt file must be there
-- `.unitt/` cache directory must no exist.
-
-### Rule #5 - Runtime errors
+### Rule #4 - Runtime errors
 - `status:` must be `error`
 - `message:` must exist and display Arturo's output.
 
-### Rules #6 - Tests at Runtime errors
+### Rules #5 - Tests at Runtime errors
 
-Since Arturo won't get syntax errors before execute the code, but during its execution due to its own nature, I decided to break some rules.
-So instead of `status:` be `error` only when no test run, this will be when Arturo's Interpreter fail.
+Since Arturo reports syntax errors during execution, not before it, an individual test can have `status: "error"` while the runner continues collecting other tests.
 
-- `tests:` must be empty when `status:` is `error`.
+- `tests:` is empty only when the runner cannot produce a valid Unitt report.
+- A runtime error in one test is represented in that test and does not discard other results.
 
 
 ## API Rules
 
-### Rule #7 - Name Attribute
+### Rule #6 - Name Attribute
 - `name:` must be a human-readable `:string`
 
-### Rule #8 - Test Code Attribute
+### Rule #7 - Test Code Attribute
 - `test_code:` must be a `:string` with the code itself.
 
-### Rule #9 - Status Attribute
+### Rule #8 - Status Attribute
 - `status:` must be `pass`, `fail` or `error`
 - must be `pass` by default
 - must be `error` is test has uncaught exception
 - must be `error` if this is empty or skipped
 - must be `fail` is this fails
 
-## Rule 10 - Output Attribute & Debugging
+## Rule 9 - Output Attribute & Debugging
 
 The API must provide a `debug` function
 - This function must take any value, optionally a format string, write into `output:` and then return the value it back.
@@ -66,9 +63,9 @@ test "Some test" [
 ]
 ```
 
-## Rule 11 - Output Truncate
+## Rule 10 - Output Truncate
 `output:` must be truncated to 500 characters.
 
 
-## Rule 12 - Message Attribute
+## Rule 11 - Message Attribute
 Tests always must have `message:`.

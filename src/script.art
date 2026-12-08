@@ -1,72 +1,73 @@
-
 import ./{utils}!
 
+exercise: normalize arg\0
+directory: extract.directory exercise
+if empty? directory -> directory: "."
+filename: extract.basename exercise
 
-; -- Cleans the environment --
+initial: #[version: 2 status: "pass" tests: []]
+write.json initial "results.json"
 
-cleanUnitt
-delete "results.json"
+command: join.words @[
+    "unitt --no-color --silent --reporter:json"
+    "--path:" ++ shellQuote directory
+    "--suffix:" ++ shellQuote filename
+    "--binary:" ++ shellQuote sys\binary
+    "--jobs:1"
+]
+execution: execute.code command
 
-
-; -- Sets up globals --
-
-exercise: arg\0
-exercism: store "results.json"
-
-ensure.that: "Rule #1: The output must be `results.json'" 
-    -> exists? "results.json"
-
-
-; -- Sets up top-level format --
-
-exercism\version: 2
-exercism\status: "pass"
-exercism\tests: []
-
-
-ensure.that: "Rule #2: version: must :integer."
-    -> integer? exercism\version
-
-ensure.that: "Rule #2: version: must be between 1 and 3."
-    -> between? exercism\version 1 3
-
-ensure.that: "Rule #2: message: should not exist by default."
-    -> throws? [exercism\message]
-
-ensure.that: "Rule #2: tests: must be empty."
-    -> empty? exercism\tests
-
-
-; -- Fills results's tests --
-
-command: ~"arturo --no-color |exercise| --filename:|exercise| --no-unitt"
-if uncaught? execution: <= execute.code command [
-    exercism\message: execution\output
+exercism: initial
+if error? execution [
     exercism\status: "error"
-    exercism\tests: []
+    exercism\message: to :string execution
+][
+    reportLines: select (split.lines execution\output) 'line ->
+        prefix? line "{\"format\":\"unitt\""
+    if empty? reportLines [
+        exercism\status: "error"
+        exercism\message: execution\output
+    ][
+        parseFailure: try [parsed: read.json first reportLines]
+        if error? parseFailure [
+            exercism\status: "error"
+            exercism\message: execution\output
+        ][
+        if parsed\exitCode = 2 -> [
+            exercism\status: "error"
+            exercism\message: parsed\runnerErrors\0\message
+        ]
 
-    ensure.that: "Rule #5: status: must be `error'" 
-        ->  "error" = exercism\status
-    
-    ensure.that: "Rule #5: message: must exist" 
-        ->  not? throws? [exercism\message]
-    ensure.that: "Rule #5: message: must be a :string" 
-        ->  string? exercism\message
-    ensure.that: "Rule #5: message: must display error" 
-        ->  not? empty? exercism\message
+        metadata: #[definitions: []]
+        if exists? "results.json" -> metadata: read.json "results.json"
+        cases: new []
+        loop parsed\files 'file [
+            append 'cases (artcismCases file\tree)
+        ]
+        definitions: metadata\definitions ?? []
+        unless empty? cases [
+            loop.with:'caseIndex 0..dec size cases 'case [
+                definition: #[testCode: "" output: ""]
+                if caseIndex < size definitions -> definition: definitions\[caseIndex]
+                append 'exercism\tests (exercismTest case definition)
+            ]
+        ]
 
-    ensure.that: "Rule #6: tests: are empty"
-        -> empty? exercism\tests
-
+        if some? exercism\tests 'test -> test\status = "error" [
+            exercism\status: "error"
+        ]
+        if positive? parsed\summary\error -> exercism\status: "error"
+        if positive? parsed\summary\scopeErrors -> exercism\status: "error"
+        if positive? parsed\summary\fileErrors -> exercism\status: "error"
+        if positive? parsed\summary\failed [
+            unless exercism\status = "error" -> exercism\status: "fail"
+        ]
+        ]
+    ]
 ]
 
+write.json exercism "results.json"
 
-; -- Finishes the runner --
-
-cleanUnitt
-
-ensure.that: "Rule #3: status: must be valid." 
-    -> in? exercism\status ["pass" "fail" "error"]
-
-ensure.that: "Rule #4: No remaining `.unitt' cache"
-    -> not? exists?.directory ".unitt"
+ensure.that: "Rule #1: The output must be `results.json'" -> exists? "results.json"
+ensure.that: "Rule #2: version must be an integer." -> integer? exercism\version
+ensure.that: "Rule #3: status must be valid." -> in? exercism\status ["pass" "fail" "error"]

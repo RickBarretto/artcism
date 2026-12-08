@@ -1,11 +1,37 @@
-
-
-uncaught?: $[execution :dictionary][
-    ;; Checks if an execution fails
-    not? zero? execution\code
+shellQuote: $[value :string][
+    "\"" ++ (replace value "\"" "\\\"") ++ "\""
 ]
 
-cleanUnitt: $[][
-    ;; Cleans unitt generated files
-    delete.directory ".unitt"
+artcismCases: $[node :dictionary][
+    if node\kind = "case" -> return @[node]
+    flatten map node\children 'child -> artcismCases child
+]
+
+exercismTest: $[result :dictionary definition :dictionary][
+    status: result\status
+    message: ""
+    switch status [
+        "passed" -> status: "pass"
+        "failed" -> status: "fail"
+        "error" -> status: "error"
+        "skipped" -> [
+            status: "error"
+            message: "Skipped tests are not supported by the Exercism test schema."
+        ]
+        "pending" -> [
+            status: "error"
+            message: "Test completed without assertions."
+        ]
+    ]
+    unless empty? result\errors [
+        status: "error"
+        message: join.lines result\errors
+    ]
+    if empty? message [
+        expressions: map result\assertions 'assertion -> assertion\expression
+        message: join.lines expressions
+    ]
+
+    #[name: result\description status: status message: message
+        output: definition\output test_code: definition\testCode]
 ]
