@@ -8,7 +8,6 @@
 ; execution, async work, and statuses belong to Unitt.
 import.branch:"v4" "https://github.com/RickBarretto/unitt"!
 
-exercism: store.json ~"results.json"
 artcismState: #[definitions: []]
 artcismDebug: event 'artcismDebug
 
@@ -16,8 +15,7 @@ artcismDebug: event 'artcismDebug
 ; retain the same output capture behavior as synchronous cases.
 on.with:'payload artcismDebug [
     definition: artcismState\definitions\[payload\index]
-    definition\output: definition\output ++ payload\text
-    truncate 'definition\output 500
+    definition\output: truncate (definition\output ++ payload\text) 500
 ]
 
 unittIt: var 'it
@@ -28,7 +26,7 @@ it: $[description :string testCase :block][
     async?: (key? options 'async)? -> (options\async ?? false) -> false
     index: size artcismState\definitions
     definition: #[name: description testCode: express.pretty testCase output: ""]
-    append 'artcismState\definitions definition
+    artcismState\definitions: artcismState\definitions ++ @[definition]
 
     wrapped: [
         debug: $[value :any][
@@ -54,6 +52,10 @@ it: $[description :string testCase :block][
 test: var 'it
 assert: var 'expects
 
+on BeforeExit [
+    write.json #[definitions: artcismState\definitions] "results.json"
+]
+
 if standalone? ::
     describe "Artcism adapter" [
         it "uses Unitt assertions" [
@@ -64,7 +66,3 @@ if standalone? ::
             expects.be: 'equal? @[42 value]
         ]
     ]
-
-on BeforeExit [
-    exercism\definitions: artcismState\definitions
-]

@@ -1,73 +1,44 @@
 import ./{utils}!
 
-exercise: normalize arg\0
-directory: extract.directory exercise
-if empty? directory -> directory: "."
-filename: extract.basename exercise
-
+exercise: arg\0
+unless absolute? exercise -> exercise: join.path @[path\current exercise]
 initial: #[version: 2 status: "pass" tests: []]
 write.json initial "results.json"
 
-command: join.words @[
-    "unitt --no-color --silent --reporter:json"
-    "--path:" ++ shellQuote directory
-    "--suffix:" ++ shellQuote filename
-    "--binary:" ++ shellQuote sys\binary
-    "--jobs:1"
-]
-execution: execute.code command
-
 exercism: initial
-if error? execution [
-    exercism\status: "error"
-    exercism\message: to :string execution
-][
+failure: try [
+    arguments: @["--report" "json" "--binary" sys\binary "--jobs" "1" exercise]
+    execution: execute.code.args: arguments "unitt"
     reportLines: select (split.lines execution\output) 'line ->
         prefix? line "{\"format\":\"unitt\""
-    if empty? reportLines [
+    ensure.that: execution\output -> one? size reportLines
+    report: read.json first reportLines
+    ensure.that: "Unsupported Unitt report version." -> report\version = 1
+
+    metadata: read.json "results.json"
+    definitions: (key? metadata 'definitions)? -> metadata\definitions -> []
+    cases: flatten map report\files 'file -> artcismCases file\tree
+    loop.with:'caseIndex cases 'result [
+        definition: #[testCode: "" output: ""]
+        if caseIndex < size definitions -> definition: definitions\[caseIndex]
+        append 'exercism\tests (exercismTest result definition)
+    ]
+
+    if some? exercism\tests 'entry -> entry\status = "fail" [
+        exercism\status: "fail"
+    ]
+    if some? exercism\tests 'entry -> entry\status = "error" [
         exercism\status: "error"
-        exercism\message: execution\output
-    ][
-        parseFailure: try [parsed: read.json first reportLines]
-        if error? parseFailure [
-            exercism\status: "error"
-            exercism\message: execution\output
-        ][
-        if parsed\exitCode = 2 -> [
-            exercism\status: "error"
-            exercism\message: parsed\runnerErrors\0\message
-        ]
-
-        metadata: #[definitions: []]
-        if exists? "results.json" -> metadata: read.json "results.json"
-        cases: new []
-        loop parsed\files 'file [
-            append 'cases (artcismCases file\tree)
-        ]
-        definitions: metadata\definitions ?? []
-        unless empty? cases [
-            loop.with:'caseIndex 0..dec size cases 'case [
-                definition: #[testCode: "" output: ""]
-                if caseIndex < size definitions -> definition: definitions\[caseIndex]
-                append 'exercism\tests (exercismTest case definition)
-            ]
-        ]
-
-        if some? exercism\tests 'test -> test\status = "error" [
-            exercism\status: "error"
-        ]
-        if positive? parsed\summary\error -> exercism\status: "error"
-        if positive? parsed\summary\scopeErrors -> exercism\status: "error"
-        if positive? parsed\summary\fileErrors -> exercism\status: "error"
-        if positive? parsed\summary\failed [
-            unless exercism\status = "error" -> exercism\status: "fail"
-        ]
-        ]
+    ]
+    if or? (report\exitCode = 2) (positive? report\summary\scopeErrors) [
+        exercism\status: "error"
+        exercism\message: (empty? report\runnerErrors)?
+            -> "A test suite could not complete."
+            -> report\runnerErrors\0\message
     ]
 ]
 
+if error? failure [
+    exercism: #[version: 2 status: "error" tests: [] message: failure\message]
+]
 write.json exercism "results.json"
-
-ensure.that: "Rule #1: The output must be `results.json'" -> exists? "results.json"
-ensure.that: "Rule #2: version must be an integer." -> integer? exercism\version
-ensure.that: "Rule #3: status must be valid." -> in? exercism\status ["pass" "fail" "error"]

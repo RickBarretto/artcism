@@ -1,7 +1,3 @@
-shellQuote: $[value :string][
-    "\"" ++ (replace value "\"" "\\\"") ++ "\""
-]
-
 artcismCases: $[node :dictionary][
     if node\kind = "case" -> return @[node]
     flatten map node\children 'child -> artcismCases child
@@ -10,15 +6,14 @@ artcismCases: $[node :dictionary][
 exercismTest: $[result :dictionary definition :dictionary][
     status: result\status
     message: ""
-    switch status [
-        "passed" -> status: "pass"
-        "failed" -> status: "fail"
-        "error" -> status: "error"
-        "skipped" -> [
+    case status [
+        "passed" [status: "pass"]
+        "failed" [status: "fail"]
+        "skipped" [
             status: "error"
             message: "Skipped tests are not supported by the Exercism test schema."
         ]
-        "pending" -> [
+        "pending" [
             status: "error"
             message: "Test completed without assertions."
         ]
