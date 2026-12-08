@@ -25,7 +25,7 @@
 **Installation**
 
 ```
-arturo -p install artcism
+arturo -p install artcism example.spec.art
 ```
 
 **Running**
@@ -154,7 +154,7 @@ This will show you:
 
 {Art}cism has compatibility with [`unitt`](unitt.pkgr.art) by using it behind the scenes by importing it and wrapping some functions. Technically, you can run any {Art}cism learning module with `unitt` wich will display you useful informations and also is suitable for CI/CD pipelining. If you notice some inconsistency between {Art}cism and `unitt`, please open an issue on this repository and let me know.
 
-Artcism 2 uses Unitt 4 for test registration, assertions, async execution, and status reporting. Its command runs Unitt with `--reporter:json` and converts that structured report into Exercism's `results.json` format. This keeps Artcism focused on the Exercism contract while avoiding a second test runner implementation.
+Artcism 2 uses Unitt 4 for test registration, assertions, async execution, and status reporting. Its command runs Unitt with `--report json` and converts that structured report into Exercism's `results.json` format. This keeps Artcism focused on the Exercism contract while avoiding a second test runner implementation.
 
 The public DSL remains `describe`, `it`, and `expects`, with `suite`, `test`, and `assert` as aliases. The `it.async` attribute is supported. The `debug` helper still captures formatted output in each Exercism test result, including output from async tests.
 
