@@ -1,14 +1,15 @@
-artcismCases: $[node :dictionary][
-    if node\kind = "case" -> return @[node]
-    flatten map node\children 'child -> artcismCases child
-]
+exercism: module ::
 
-exercismTest: $[result :dictionary definition :dictionary][
-    status: result\status
+convert: method [node][
+    status: node\status
     message: ""
     case status [
         "passed" [status: "pass"]
-        "failed" [status: "fail"]
+        "failed" [
+            status: "fail"
+            failed: select node\assertions 'item -> not? item\passed
+            message: join.lines map failed 'item -> item\expression
+        ]
         "skipped" [
             status: "error"
             message: "Skipped tests are not supported by the Exercism test schema."
@@ -17,16 +18,46 @@ exercismTest: $[result :dictionary definition :dictionary][
             status: "error"
             message: "Test completed without assertions."
         ]
+        "error" [message: join.lines node\errors]
     ]
-    unless empty? result\errors [
-        status: "error"
-        message: join.lines result\errors
-    ]
-    if empty? message [
-        expressions: map result\assertions 'assertion -> assertion\expression
-        message: join.lines expressions
-    ]
+    output: ""
+    if key? node\attachments 'output -> output: take node\attachments\output 500
+    #[name: node\description status: status message: message output: output test_code: node\code]
+]
 
-    #[name: result\description status: status message: message
-        output: definition\output test_code: definition\testCode]
+collect: method [tree tests][
+    loop tree\children 'node [
+        switch node\kind = "case" [
+            append 'tests \convert node
+        ][
+            \collect node tests
+        ]
+    ]
+]
+
+report: method.public [document][
+    tests: new []
+    loop document\files 'file -> \collect file\tree tests
+    result: #[version: 2 status: "pass" tests: tests]
+    when [
+        not? empty? document\runnerErrors [
+            result\status: "error"
+            problem: first document\runnerErrors
+            result\message: join.lines prepend problem\diagnostics @[problem\message]
+        ]
+        positive? document\summary\scopeErrors [
+            result\status: "error"
+            result\message: "A test suite could not complete."
+        ]
+        empty? tests [
+            result\status: "error"
+            result\message: "No tests were found."
+        ]
+        every? tests 'entry [entry\status = "error"] [
+            result\status: "error"
+            result\message: tests\0\message
+        ]
+        some? tests 'entry [entry\status <> "pass"] [result\status: "fail"]
+    ]
+    result
 ]
