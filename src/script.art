@@ -1,44 +1,14 @@
-import ./{utils}!
+import 'unitt!
+import ./"utils.art"!
 
-exercise: arg\0
-unless absolute? exercise -> exercise: join.path @[path\current exercise]
-initial: #[version: 2 status: "pass" tests: []]
-write.json initial "results.json"
-
-exercism: initial
-failure: try [
-    arguments: @["--report" "json" "--binary" sys\binary "--jobs" "1" exercise]
-    execution: execute.code.args: arguments "unitt"
-    reportLines: select (split.lines execution\output) 'line ->
-        prefix? line "{\"format\":\"unitt\""
-    ensure.that: execution\output -> one? size reportLines
-    report: read.json first reportLines
-    ensure.that: "Unsupported Unitt report version." -> report\version = 1
-
-    metadata: read.json "results.json"
-    definitions: (key? metadata 'definitions)? -> metadata\definitions -> []
-    cases: flatten map report\files 'file -> artcismCases file\tree
-    loop.with:'caseIndex cases 'result [
-        definition: #[testCode: "" output: ""]
-        if caseIndex < size definitions -> definition: definitions\[caseIndex]
-        append 'exercism\tests (exercismTest result definition)
+if standalone? ::
+    ensure.that: "Usage: artcism <test-file> [output-directory]" -> in? size arg [1 2]
+    output: (one? size arg)? -> path\current -> arg\1
+    failure: try [
+        document: unitt\run.jobs:1 arg\0
+        result: exercism\report document
     ]
-
-    if some? exercism\tests 'entry -> entry\status = "fail" [
-        exercism\status: "fail"
+    if error? failure [
+        result: #[version: 2 status: "error" tests: [] message: failure\message]
     ]
-    if some? exercism\tests 'entry -> entry\status = "error" [
-        exercism\status: "error"
-    ]
-    if or? (report\exitCode = 2) (positive? report\summary\scopeErrors) [
-        exercism\status: "error"
-        exercism\message: (empty? report\runnerErrors)?
-            -> "A test suite could not complete."
-            -> report\runnerErrors\0\message
-    ]
-]
-
-if error? failure [
-    exercism: #[version: 2 status: "error" tests: [] message: failure\message]
-]
-write.json exercism "results.json"
+    write.json result join.path @[output "results.json"]

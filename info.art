@@ -1,6 +1,6 @@
 entry:      "src/artcism"
 executable: "src/script"
-depends:    []
+depends:    [[unitt >= 4.0.0]]
 requires:   [> 0.10.0]
 
 name: "artcism"
