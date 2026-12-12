@@ -25,13 +25,13 @@
 **Installation**
 
 ```
-arturo -p install artcism example.spec.art
+arturo -p install artcism
 ```
 
 **Running**
 
 ```
-artcism
+artcism example.spec.art
 ```
 
 ### Testing code
@@ -88,73 +88,13 @@ describe "append magic-method" [
 ]
 ```
 
-This will show you:
-
-```json
-{
-    "version": 2,
-    "status": "fail",
-    "tests": [
-        {
-            "name": "will fail",
-            "status": "fail",
-            "message": "[equal? [a] [b]]",
-            "output": "",
-            "test_code": "[\n        expects\n         .be:\n         'equal?\n         [\n                [\n                        a\n                ]\n                 [\n                        b\n                ]\n        ]\n]\n"
-        },
-        {
-            "name": "keeps the order",
-            "status": "pass",
-            "message": "[equal? [a b c d] concat]",
-            "output": "Debugging: [a b c d] :block\n",
-            "test_code": "[\n        concat:\n         debug\n         .fmt:\n         \"Debugging: |value|\"\n         [\n                a\n        ]\n         ++\n         [\n                b\n                 c\n                 d\n        ]\n         expects\n         [\n                equal?\n                 [\n                        a\n                         b\n                         c\n                         d\n                ]\n                 concat\n        ]\n]\n"
-        },
-        {
-            "name": "results in :string",
-            "status": "fail",
-            "message": "[string? 'Arturo]",
-            "output": "",
-            "test_code": "[\n        expects\n         .be:\n         'string?\n         @\n         [\n                to\n                 :literal\n                 \"Art\"\n                 ++\n                 \"uro\"\n        ]\n]\n"
-        },
-        {
-            "name": ":char appending results in :string",
-            "status": "pass",
-            "message": "[string? \"Hi\"]",
-            "output": "",
-            "test_code": "[\n        expects\n         .be:\n         'string?\n         @\n         [\n                'H'\n                 ++\n                 'i'\n        ]\n]\n"
-        },
-        {
-            "name": "works with :char",
-            "status": "pass",
-            "message": "[equal? \"Arturo\" \"Arturo\"]",
-            "output": "",
-            "test_code": "[\n        expects\n         .be:\n         'equal?\n         @\n         [\n                \"Artur\"\n                 ++\n                 \"o\"\n                 \"Artur\"\n                 ++\n                 'o'\n        ]\n]\n"
-        },
-        {
-            "name": "Arturo can be generated from :string and :char appending",
-            "status": "pass",
-            "message": "[equal? \"Arturo\" \"Arturo\"]",
-            "output": "",
-            "test_code": "[\n        assert\n         .with:\n         'equal?\n         @\n         [\n                \"Arturo\"\n                 \"Art\"\n                 ++\n                 \"uro\"\n        ]\n]\n"
-        },
-        {
-            "name": "should work for magic-methods",
-            "status": "pass",
-            "message": "[equal? [1 2] [1 2]]",
-            "output": "",
-            "test_code": "[\n        container:\n         to\n         :container\n         [\n                [\n\n                ]\n        ]\n         !\n         expects\n         .be:\n         'equal?\n         @\n         [\n                [\n                        1\n                         2\n                ]\n                 do\n                 ->\n container\\append\n                 [\n                        1\n                         2\n                ]\n        ]\n]\n"
-        }
-    ]
-}
-```
+The command writes one Exercism v2 report to **results.json**. Pass a second argument to choose an existing output directory.
 
 ## Documentation
 
 ### *Compatibility*
 
-{Art}cism has compatibility with [`unitt`](unitt.pkgr.art) by using it behind the scenes by importing it and wrapping some functions. Technically, you can run any {Art}cism learning module with `unitt` wich will display you useful informations and also is suitable for CI/CD pipelining. If you notice some inconsistency between {Art}cism and `unitt`, please open an issue on this repository and let me know.
-
-Artcism 2 uses Unitt 4 for test registration, assertions, async execution, and status reporting. Its command runs Unitt with `--report json` and converts that structured report into Exercism's `results.json` format. This keeps Artcism focused on the Exercism contract while avoiding a second test runner implementation.
+Artcism 2 targets Arturo 0.11 and compatible nightlies with Unitt 4. The CLI calls **unitt\run** for one exercise. It reads the ordered test tree, code and attachments directly in memory. The final report is the only file Artcism writes.
 
 The public DSL remains `describe`, `it`, and `expects`, with `suite`, `test`, and `assert` as aliases. The `it.async` attribute is supported. The `debug` helper still captures formatted output in each Exercism test result, including output from async tests.
 
@@ -169,13 +109,11 @@ describe "string helpers" [
 ]
 ```
 
-Arturo's event system transports captured `debug` output back to the Artcism runner, so async cases can report it without sharing a mutable output buffer. Unitt's JSON reporter supplies the final statuses and assertion expressions.
+The debug helper returns its input. Messages accumulate on the active case and each test receives at most 500 characters of output. Skipped and pending tests are reported as errors. A mixed set of passing and errored tests has overall status **fail**.
 
-Artcism 2 targets Arturo 0.11 and compatible nightlies, with Unitt 4. Until Unitt 4 is released, this branch imports Unitt's `v4` branch directly.
+Run **bash tests/runner.sh** with Unitt 4 installed to check the adapter.
 
-Artcism keeps its single-exercise runner purpose; Unitt provides the execution and result model underneath it.
-
-### *Rpec-ish API*
+### *RSpec-ish API*
 
 - `describe: $[description :string tests :block]`:
     Groups tests around some feature.
