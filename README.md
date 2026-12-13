@@ -27,7 +27,7 @@
 Install Unitt v4 and Artcism with Arturo 0.11 or later.
 
 ```
-arturo -p install unitt 4.0.0-rc.1
+arturo -p install unitt 4.0.0-rc.2
 arturo -p install artcism
 ```
 
@@ -109,7 +109,7 @@ The CLI loads `src/reporter.art` in the parent process. To render an existing Un
 
 ### *Compatibility*
 
-Artcism 2 targets Arturo 0.11 and compatible nightlies with Unitt 4.0.0-rc.1. The CLI calls **unitt\run** for one exercise. It reads the ordered test tree, code and attachments directly in memory. The final report is the only file Artcism writes.
+Artcism 2 targets Arturo 0.11 and compatible nightlies with Unitt 4.0.0-rc.2. The CLI calls **unitt\run** for one exercise. It reads the ordered test tree, code and attachments directly in memory. The final report is the only file Artcism writes.
 
 The public DSL remains `describe`, `it`, and `expects`, with `suite`, `test`, and `assert` as aliases. The `it.async` attribute is supported. The `debug` helper still captures formatted output in each Exercism test result, including output from async tests.
 
