@@ -1,14 +1,28 @@
 import 'unitt!
-import ./"utils.art"!
+import ./"reporter.art"!
 
 if standalone? ::
-    ensure.that: "Usage: artcism <test-file> [output-directory]" -> in? size arg [1 2]
-    output: (one? size arg)? -> path\current -> arg\1
+    ensure.that: "Usage: artcism <test-file> [output-directory] or artcism <slug> <input-directory> <output-directory>" -> in? size arg [1 2 3]
+    hosted?: 3 = size arg
+    output: (one? size arg)? -> path\current -> last arg
     failure: try [
-        document: unitt\run.jobs:1 arg\0
-        result: exercism\report document
+        switch hosted? [
+            ensure.that: "Invalid exercise slug." -> match? arg\0 {/^[a-z0-9-]+$/}
+            file: join.path @[arg\1 "tests" join @["test-" arg\0 ".art"]]
+            document: unitt\run.jobs:1.unskip file
+        ][
+            document: unitt\run.jobs:1 arg\0
+        ]
+        if hosted? [
+            root: absolute arg\1
+            loop document\runnerErrors 'problem [
+                problem\message: replace problem\message root "<solution-dir>/"
+                problem\diagnostics: map problem\diagnostics 'line -> replace line root "<solution-dir>/"
+            ]
+        ]
+        result: unitt\render 'exercism document
     ]
     if error? failure [
-        result: #[version: 2 status: "error" tests: [] message: failure\message]
+        result: write.json.compact #[version: 3 status: "error" tests: [] message: take failure\message 65535] null
     ]
-    write.json result join.path @[output "results.json"]
+    write result join.path @[output "results.json"]

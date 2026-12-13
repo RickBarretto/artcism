@@ -20,9 +20,23 @@ convert: method [node][
         ]
         "error" [message: join.lines node\errors]
     ]
-    output: ""
-    if key? node\attachments 'output -> output: take node\attachments\output 500
-    #[name: node\description status: status message: message output: output test_code: node\code]
+    entry: #[name: node\description status: status test_code: node\code]
+    if status <> "pass" [
+        entry\message: (empty? message)? -> "Test did not pass." -> message
+    ]
+    if key? node\attachments 'output [
+        output: node\attachments\output
+        if (size output) > 500 [
+            notice: "\nOutput was truncated. Please limit to 500 chars"
+            output: (take output (500 - size notice)) ++ notice
+        ]
+        unless empty? output -> entry\output: output
+    ]
+    tasks: select node\tags 'label -> prefix? label "task:"
+    if and? (one? size tasks) [match? first tasks {/^task:[1-9][0-9]*$/}] [
+        entry\task_id: to :integer drop.times:5 first tasks
+    ]
+    entry
 ]
 
 collect: method [tree tests][
@@ -38,7 +52,7 @@ collect: method [tree tests][
 report: method.public [document][
     tests: new []
     loop document\files 'file -> \collect file\tree tests
-    result: #[version: 2 status: "pass" tests: tests]
+    result: #[version: 3 status: "pass" tests: tests]
     when [
         not? empty? document\runnerErrors [
             result\status: "error"
@@ -58,6 +72,14 @@ report: method.public [document][
             result\message: tests\0\message
         ]
         some? tests 'entry [entry\status <> "pass"] [result\status: "fail"]
+    ]
+    if and? (result\status = "error") [some? tests 'entry -> entry\status <> "error"] [
+        append 'tests #[name: "Test suite" status: "error" message: result\message test_code: ""]
+        result\status: "fail"
+        remove.key result 'message
+    ]
+    if key? result 'message [
+        result\message: take result\message 65535
     ]
     result
 ]
