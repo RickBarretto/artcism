@@ -1,0 +1,28 @@
+name: Test Artcism
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arturo-lang/setup-arturo@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          os: linux
+          arch: amd64
+          from: latest
+      - name: Install Unitt release candidate
+        run: |
+          arturo -v
+          arturo -p install unitt 4.0.0-rc.1
+      - name: Test Exercism reports
+        run: bash tests/runner.sh
