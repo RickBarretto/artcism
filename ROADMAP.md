@@ -52,13 +52,13 @@ This example assumes the Alpine image proposed in Docker PR #6. Its Bash package
 
 ## Runner entry point
 
-Adapt [Artcism’s entry point](bin/run.sh) in the official repository. Keep the three arguments `<exercise-slug> <solution-dir> <output-dir>`. Resolve the input and output paths, create the output directory, and copy the solution to a temporary workspace. From that workspace, call the installed executable.
+Adapt [Artcism’s entry point](bin/run.sh) in the official repository. Keep the three arguments `<exercise-slug> <solution-dir> <output-dir>`. Forward them to the installed CLI, which creates the output directory, runs tests in a temporary copy, and cleans up the workspace.
 
 ```sh
-artcism "$slug" "$work/" "$output"
+exec artcism "$@"
 ```
 
-The runner writes `results.json` into the supplied output directory. Preserve cleanup and make sure startup failures produce an Exercism error report.
+The runner writes `results.json` into the supplied output directory. Verify startup failures produce an Exercism error report.
 
 ## Fixtures and cleanup
 

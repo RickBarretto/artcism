@@ -64,7 +64,7 @@ describe "hosted" [
 ]
 ART
 cp -R input original
-arturo --no-color src/script.art two-fer input/ out/
+"$runner" two-fer input/ out/
 diff -r original input
 arturo --no-color -e 'r: read.json "out/results.json"
 ensure.that: (write.json.compact r null) -> (size r\tests) = 1
@@ -82,7 +82,7 @@ describe "two-fer" [
 ]
 ART
 cp -R input snapshot
-"$runner" two-fer input/ "new output/"
+arturo --no-color src/script.art two-fer input/ "new output/"
 diff -r snapshot input
 test ! -e scratch.txt
 arturo --no-color -e 'r: read.json "new output/results.json"

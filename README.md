@@ -67,14 +67,13 @@ artcism append.spec.art
 artcism append.spec.art ./output/
 ```
 
-For hosted exercises, pass the slug, solution directory, and output directory. Artcism finds `tests/test-<slug>.art` inside the solution and enables skipped cases using Unitt’s `.unskip` option. Run the checkout’s wrapper to execute tests in a temporary copy and create the output directory automatically.
+For hosted exercises, pass the slug, solution directory, and output directory. Artcism finds `tests/test-<slug>.art` inside the solution and enables skipped cases using Unitt’s `.unskip` option. The CLI runs hosted tests in a temporary copy and creates the output directory automatically.
 
 ```sh
-./bin/run.sh two-fer ./solution/ ./output/
 artcism two-fer ./solution/ ./output/
 ```
 
-The installed CLI uses an existing output directory. A completed report exits with code zero even when tests fail. Use the report’s `status` field to read the outcome. In single-file mode, skipped cases are reported as errors. Cases that complete without assertions are also reported as errors.
+A completed report exits with code zero even when tests fail. Use the report’s `status` field to read the outcome. In single-file mode, skipped cases are reported as errors. Cases that complete without assertions are also reported as errors.
 
 ## Write tests
 

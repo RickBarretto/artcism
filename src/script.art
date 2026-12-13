@@ -4,24 +4,40 @@ import ./"reporter.art"!
 if standalone? ::
     ensure.that: "Usage: artcism <test-file> [output-directory] or artcism <slug> <input-directory> <output-directory>" -> in? size arg [1 2 3]
     hosted?: 3 = size arg
-    output: (one? size arg)? -> path\current -> last arg
+    current: path\current
+    output: (one? size arg)? -> current -> last arg
+    unless absolute? output -> output: normalize join.path @[current output]
+    workspace: null
     worker: normalize relative "worker.sh"
+    unless absolute? worker -> worker: normalize join.path @[current worker]
     failure: try [
         switch hosted? [
+            write.directory "" output
             ensure.that: "Invalid exercise slug." -> match? arg\0 {/^[a-z0-9-]+$/}
-            file: join.path @[arg\1 "tests" join @["test-" arg\0 ".art"]]
+            solution: arg\1
+            unless absolute? solution -> solution: normalize join.path @[current solution]
+            temporary: execute.code "mktemp -d"
+            ensure.that: "Could not create the exercise workspace." -> zero? temporary\code
+            workspace: strip temporary\output
+            root: join.path @[workspace "solution"]
+            copy.directory solution root
+            cd root
+            file: join.path @[root "tests" join @["test-" arg\0 ".art"]]
             document: unitt\run.jobs:1.binary:worker.unskip file
         ][
             document: unitt\run.jobs:1.binary:worker arg\0
         ]
         if hosted? [
-            root: absolute arg\1
             loop document\runnerErrors 'problem [
-                problem\message: replace problem\message root "<solution-dir>/"
-                problem\diagnostics: map problem\diagnostics 'line -> replace line root "<solution-dir>/"
+                problem\message: replace problem\message root "<solution-dir>"
+                problem\diagnostics: map problem\diagnostics 'line -> replace line root "<solution-dir>"
             ]
         ]
         result: unitt\render 'exercism document
+    ]
+    unless null? workspace [
+        cd current
+        delete.directory workspace
     ]
     if error? failure [
         result: write.json.compact #[version: 3 status: "error" tests: [] message: take failure\message 65535] null
