@@ -19,10 +19,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           os: linux
           arch: amd64
-          from: latest
+          from: stable
       - name: Install Unitt release candidate
         run: |
           arturo -v
+          arturo --no-color -e 'ensure.that: "Artcism requires Arturo 0.11 or later" -> sys\version >= 0.11.0'
           arturo -p install unitt 4.0.0-rc.1
       - name: Test Exercism reports
         run: bash tests/runner.sh
