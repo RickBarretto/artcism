@@ -62,6 +62,7 @@ The runner writes `results.json` into the supplied output directory. Preserve cl
 
 ## Fixtures and cleanup
 
+- Verify that students can use `debug` without an Artcism import in the official runner container.
 - Audit both the official fixtures and the [Arturo track](https://github.com/exercism/arturo) for Unitt v3 imports and APIs. Coordinate track changes needed to run real exercises with v4. [Example fixture pinned to Unitt 3](https://github.com/exercism/arturo-test-runner/tree/main/tests/error-if-error-raised)
 - Update the expected reports to Exercism v3. Compare parsed JSON in the golden tests so compact formatting does not affect the comparison. [Official golden test script](https://github.com/exercism/arturo-test-runner/blob/main/bin/run-tests.sh)
 - Cover passing, failing, skipped, empty, and errored tests, plus debug output and task associations. Run the fixtures and representative track exercises with networking disabled, a read-only container filesystem, and writable temporary and output mounts.

@@ -5,13 +5,14 @@ if standalone? ::
     ensure.that: "Usage: artcism <test-file> [output-directory] or artcism <slug> <input-directory> <output-directory>" -> in? size arg [1 2 3]
     hosted?: 3 = size arg
     output: (one? size arg)? -> path\current -> last arg
+    worker: normalize relative "worker.sh"
     failure: try [
         switch hosted? [
             ensure.that: "Invalid exercise slug." -> match? arg\0 {/^[a-z0-9-]+$/}
             file: join.path @[arg\1 "tests" join @["test-" arg\0 ".art"]]
-            document: unitt\run.jobs:1.unskip file
+            document: unitt\run.jobs:1.binary:worker.unskip file
         ][
-            document: unitt\run.jobs:1 arg\0
+            document: unitt\run.jobs:1.binary:worker arg\0
         ]
         if hosted? [
             root: absolute arg\1

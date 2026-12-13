@@ -1,19 +1,4 @@
 ;; name: artcism
 ;; description: « Exercism adapter for Unitt v4
 
-import 'unitt!
-
-export module [
-    debug: method.public [value :any][
-        ;; description: « attach a debug line to the current Exercism test and return the input
-        ;; options: [
-        ;;     fmt: :string « format with |value| interpolation
-        ;; ]
-        ;; returns: :any
-        ;; example: { answer: debug.fmt: "answer = |value|" 42 }
-        format: attr 'fmt
-        text: (null? format)? -> express value -> render.once format
-        unitt\attach.append 'output join @[text " " type value "\n"]
-        value
-    ]
-]
+import ./"debug.art"!

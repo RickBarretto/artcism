@@ -1,0 +1,5 @@
+import ./"debug.art"!
+
+testFile: decode to :string args\unittFile
+ensure.that: "Test file does not exist." -> file? testFile
+do testFile

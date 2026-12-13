@@ -54,10 +54,13 @@ ensure -> r\status = "error"
 ensure -> contains? r\message "bad exercise"'
 
 mkdir -p input/tests
+cat > input/solution.art <<'ART'
+twoFer: function [name][debug.fmt: "name = |value|" name]
+ART
 cat > input/tests/test-two-fer.art <<'ART'
-import ./"../../src/artcism.art"!
+import ./"../solution.art"!
 describe "hosted" [
-    test.skip.tags: "task:4" "runs skipped" [expects -> true]
+    test.skip.tags: "task:4" "runs skipped" [expects -> (twoFer "Alice") = "Alice"]
 ]
 ART
 cp -R input original
@@ -67,6 +70,7 @@ arturo --no-color -e 'r: read.json "out/results.json"
 ensure.that: (write.json.compact r null) -> (size r\tests) = 1
 ensure -> r\status = "pass"
 ensure -> r\tests\0\task_id = 4
+ensure -> r\tests\0\output = "name = Alice :string\n"
 ensure -> not? key? r\tests\0 "message"'
 cat > input/tests/test-two-fer.art <<'ART'
 import 'unitt!
