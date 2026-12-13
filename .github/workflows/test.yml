@@ -25,5 +25,7 @@ jobs:
           arturo -v
           arturo --no-color -e 'ensure.that: "Artcism requires Arturo 0.11 or later" -> sys\version >= 0.11.0'
           arturo -p install unitt 4.0.0-rc.1
+      - name: Apply Unitt rc.1 compatibility fixes for Arturo 0.11
+        run: patch --forward --batch --fuzz=0 -d "$HOME/.arturo/packages/cache/unitt/4.0.0-rc.1" -p1 < patches/unitt-4.0.0-rc.1.patch
       - name: Test Exercism reports
         run: bash tests/runner.sh
