@@ -95,11 +95,19 @@ The command writes one Exercism v3 report to **results.json**. Pass a second arg
 
 ### Hosted exercises
 
+From the Artcism checkout, use the [official Arturo runner](https://github.com/exercism/arturo-test-runner) interface to run a solution in a temporary copy. The script creates the output directory and writes `results.json` there.
+
+```sh
+./bin/run.sh two-fer ./solution/ ./output/
+```
+
+To run the installed CLI directly against the solution, use an existing output directory.
+
 ```sh
 artcism two-fer ./solution/ ./output/
 ```
 
-This runs `solution/tests/test-two-fer.art` with Unitt’s `.unskip` option and writes `output/results.json`. Artcism leaves the input directory unchanged. A completed report exits with code zero even when tests fail.
+Both commands run `solution/tests/test-two-fer.art` with Unitt’s `.unskip` option and write `output/results.json`. A completed report exits with code zero even when tests fail.
 
 Use `it.tags: "task:1"` or `test.tags: ["fast" "task:1"]` to link a case to task 1 in the exercise instructions. Each parameterized row inherits the same numeric `task_id`. Leave tests covering multiple tasks untagged. Ambiguous or invalid task tags produce no link.
 

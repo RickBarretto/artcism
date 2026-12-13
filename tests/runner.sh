@@ -3,6 +3,7 @@ set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -R src "$work"
+runner=$(realpath bin/run.sh)
 cd "$work"
 mkdir out
 cat > exercise.art <<'ART'
@@ -67,6 +68,24 @@ ensure.that: (write.json.compact r null) -> (size r\tests) = 1
 ensure -> r\status = "pass"
 ensure -> r\tests\0\task_id = 4
 ensure -> not? key? r\tests\0 "message"'
+cat > input/tests/test-two-fer.art <<'ART'
+import 'unitt!
+describe "two-fer" [
+    it.skip "runs in a writable copy" [
+        write "changed" "scratch.txt"
+        expects -> (read "scratch.txt") = "changed"
+    ]
+]
+ART
+cp -R input snapshot
+"$runner" two-fer input/ "new output/"
+diff -r snapshot input
+test ! -e scratch.txt
+arturo --no-color -e 'r: read.json "new output/results.json"
+ensure.that: (write.json.compact r null) -> r\status = "pass"
+ensure -> r\version = 3
+ensure -> (size r\tests) = 1'
+
 touch empty.art
 for spec in missing.art empty.art; do
     arturo --no-color src/script.art "$spec" out
