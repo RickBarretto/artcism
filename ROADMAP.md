@@ -20,7 +20,7 @@ flowchart TD
 | --- | --- | --- |
 | Base image | Debian Trixie | Published official Arturo image |
 | Arturo | 0.10.0 | 0.11 or later |
-| Unitt | 3.0.0 | 4.0.0-rc.2 |
+| Unitt | 3.0.0 | 4.0.0 |
 | Test execution | `tester.art` | Artcism calls `unitt\run` |
 | Skipped tests | Perl rewrites the test file | Unitt’s `.unskip` option |
 | Reporting | Python reconstructs results from generated files | Artcism formats the Unitt report in memory |
@@ -39,7 +39,7 @@ FROM <published-arturo-image>
 WORKDIR /opt/test-runner
 
 RUN apk add --no-cache bash \
-    && arturo --package install unitt 4.0.0-rc.2 \
+    && arturo --package install unitt 4.0.0 \
     && arturo --package install artcism <artcism-release>
 
 ENV PATH="/root/.arturo/packages/bin:${PATH}"

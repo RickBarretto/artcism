@@ -32,7 +32,7 @@ describe "List append" [
 ```
 
 > [!IMPORTANT]
-> Requires **Arturo 0.11 or later** and **Unitt 4.0.0-rc.2**.
+> Requires **Arturo 0.11 or later** and **Unitt 4.0.0**.
 
 [At a glance](#at-a-glance) · [Installation](#installation) · [Quick start](#quick-start) · [Run tests](#run-tests) ·
 [Write tests](#write-tests) · [Use from Arturo](#use-from-arturo) · [Documentation](#documentation)
@@ -44,7 +44,7 @@ Artcism writes one Exercism v3 report to `results.json`. Each case has a name, s
 ## Installation
 
 ```sh
-arturo --package install unitt 4.0.0-rc.2
+arturo --package install unitt 4.0.0
 arturo --package install artcism
 ```
 
