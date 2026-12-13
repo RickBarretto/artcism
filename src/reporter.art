@@ -1,0 +1,6 @@
+import 'unitt!
+import ./"utils.art"!
+
+unitt\registerReporter 'exercism function.import:[exercism] [document options][
+    write.json.compact exercism\report document null
+]

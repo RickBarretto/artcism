@@ -8,7 +8,7 @@ mkdir out
 cat > exercise.art <<'ART'
 import ./"src/artcism.art"!
 describe "duplicate names" [
-    it.async "same" [
+    it.async.tags: ["fast" "task:1"] "same" [
         pause 10
         x: debug.fmt: "slow |value|" 3
         expects -> x = 3
@@ -18,18 +18,24 @@ describe "duplicate names" [
         discard debug 99
         expects -> false
     ]
-    it.skip "skipped" [throw "never"]
-    it "empty" []
-    it "throws" [throw "oops"]
+    it.skip.tags: "task:2" "skipped" [throw "never"]
+    it.tags: "task:no" "empty" []
+    it.tags: ["task:1" "task:2"] "throws" [throw "oops"]
     it "long" [discard debug repeat "x" 510 expects -> true]
-    it.cases: #[args: [n] rows: [[1] [2]]] "table" [expects -> (debug n) > 0]
+    it.tags: "task:3" .cases: #[args: [n] rows: [[1] [2]]] "table" [expects -> (debug n) > 0]
 ]
 ART
 arturo --no-color src/script.art exercise.art out
 test ! -e results.json
 test ! -e .unitt
 arturo --no-color -e 'r: read.json "out/results.json"
-ensure -> r\version = 2
+ensure -> r\version = 3
+ensure -> r\tests\0\task_id = 1
+ensure -> r\tests\2\task_id = 2
+ensure -> not? key? r\tests\3 "task_id"
+ensure -> not? key? r\tests\4 "task_id"
+ensure -> r\tests\6\task_id = 3
+ensure -> r\tests\7\task_id = 3
 ensure -> r\status = "fail"
 ensure -> (map r\tests '\''item -> item\status) = ["pass" "fail" "error" "error" "error" "pass" "pass" "pass"]
 ensure -> contains? r\tests\0\test_code "pause"
@@ -44,3 +50,26 @@ arturo --no-color src/script.art broken.art
 arturo --no-color -e 'r: read.json "results.json"
 ensure -> r\status = "error"
 ensure -> contains? r\message "bad exercise"'
+
+mkdir -p input/tests
+cat > input/tests/test-two-fer.art <<'ART'
+import ./"../../src/artcism.art"!
+describe "hosted" [
+    test.skip.tags: "task:4" "runs skipped" [expects -> true]
+]
+ART
+cp -R input original
+arturo --no-color src/script.art two-fer input/ out/
+diff -r original input
+arturo --no-color -e 'r: read.json "out/results.json"
+ensure -> r\status = "pass"
+ensure -> r\tests\0\task_id = 4
+ensure -> not? key? r\tests\0 "message"'
+touch empty.art
+for spec in missing.art empty.art; do
+    arturo --no-color src/script.art "$spec" out
+    arturo --no-color -e 'r: read.json "out/results.json"
+    ensure -> r\version = 3
+    ensure -> r\status = "error"
+    ensure -> not? empty? r\message'
+done
