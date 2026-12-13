@@ -6,7 +6,7 @@ describe "simple append" [
         expects.be: 'equal? [[a] [b]]
     ]
 
-    it "keeps the order" [
+    it.tags: "task:1" "keeps the order" [
         concat: debug.fmt: "Debugging: |value|" [a] ++ [b c d] 
         expects [equal? [a b c d] concat]
     ]

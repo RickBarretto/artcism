@@ -12,7 +12,7 @@ The output must be `results.json`.
 
 ### Rule #2 - Default Top-Level attributes
 
-- `version:` must be an `:integer` between 1, 2 and 3.
+- `version:` must be an `:integer` equal to 3.
 - `status:` should be `"pass"` by default and changed if something go wrong.
 - `message:` should not exist, unless there is an `error`.
 - `tests:` must be empty by default.
@@ -68,4 +68,8 @@ test "Some test" [
 
 
 ## Rule 11 - Message Attribute
-Tests always must have `message:`.
+Failed and errored tests include a message. Passing tests omit it.
+
+## Rule 12 - Task association
+
+Emit numeric `task_id` only for one unambiguous positive integer `task:N` label.

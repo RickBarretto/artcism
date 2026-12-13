@@ -25,6 +25,7 @@
 **Installation**
 
 ```
+arturo -p install unitt 4.0.0-rc.1
 arturo -p install artcism
 ```
 
@@ -47,7 +48,7 @@ describe "simple append" [
         expects.be: 'equal? [[a] [b]]
     ]
 
-    it "keeps the order" [
+    it.tags: "task:1" "keeps the order" [
         concat: debug.fmt: "Debugging: |value|" [a] ++ [b c d] 
         expects [equal? [a b c d] concat]
     ]
@@ -88,13 +89,25 @@ describe "append magic-method" [
 ]
 ```
 
-The command writes one Exercism v2 report to **results.json**. Pass a second argument to choose an existing output directory.
+The command writes one Exercism v3 report to **results.json**. Pass a second argument to choose an existing output directory.
+
+### Hosted exercises
+
+```sh
+artcism two-fer ./solution/ ./output/
+```
+
+This runs `solution/tests/test-two-fer.art` with Unitt’s `.unskip` option and writes `output/results.json`. Artcism leaves the input directory unchanged. A completed report exits with code zero even when tests fail.
+
+Use `it.tags: "task:1"` or `test.tags: ["fast" "task:1"]` to link a case to task 1 in the exercise instructions. Each parameterized row inherits the same numeric `task_id`. Leave tests covering multiple tasks untagged. Ambiguous or invalid task tags produce no link.
+
+The CLI loads `src/reporter.art` in the parent process. To render an existing Unitt document from the repository root, import that file and call `unitt\render 'exercism document`.
 
 ## Documentation
 
 ### *Compatibility*
 
-Artcism 2 targets Arturo 0.11 and compatible nightlies with Unitt 4. The CLI calls **unitt\run** for one exercise. It reads the ordered test tree, code and attachments directly in memory. The final report is the only file Artcism writes.
+Artcism 2 targets Arturo 0.11 and compatible nightlies with Unitt 4.0.0-rc.1. The CLI calls **unitt\run** for one exercise. It reads the ordered test tree, code and attachments directly in memory. The final report is the only file Artcism writes.
 
 The public DSL remains `describe`, `it`, and `expects`, with `suite`, `test`, and `assert` as aliases. The `it.async` attribute is supported. The `debug` helper still captures formatted output in each Exercism test result, including output from async tests.
 
@@ -109,7 +122,7 @@ describe "string helpers" [
 ]
 ```
 
-The debug helper returns its input. Messages accumulate on the active case and each test receives at most 500 characters of output. Skipped and pending tests are reported as errors. A mixed set of passing and errored tests has overall status **fail**.
+The debug helper returns its input. Messages accumulate on the active case and each test receives at most 500 characters of output. In file mode, skipped and pending tests are reported as errors. A mixed set of passing and errored tests has overall status **fail**.
 
 Run **bash tests/runner.sh** with Unitt 4 installed to check the adapter.
 
