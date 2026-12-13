@@ -29,6 +29,7 @@ arturo --no-color src/script.art exercise.art out
 test ! -e results.json
 test ! -e .unitt
 arturo --no-color -e 'r: read.json "out/results.json"
+ensure.that: (write.json.compact r null) -> (size r\tests) = 8
 ensure -> r\version = 3
 ensure -> r\tests\0\task_id = 1
 ensure -> r\tests\2\task_id = 2
@@ -62,6 +63,7 @@ cp -R input original
 arturo --no-color src/script.art two-fer input/ out/
 diff -r original input
 arturo --no-color -e 'r: read.json "out/results.json"
+ensure.that: (write.json.compact r null) -> (size r\tests) = 1
 ensure -> r\status = "pass"
 ensure -> r\tests\0\task_id = 4
 ensure -> not? key? r\tests\0 "message"'
