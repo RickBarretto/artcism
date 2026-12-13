@@ -1,5 +1,6 @@
 repl
-bin/
+/bin/*
+!/bin/run.sh
 .unitt/
 .vscode/
 *.exe
