@@ -1,7 +1,7 @@
 entry:      "src/artcism"
 executable: "src/script"
-depends:    [[unitt >= 4.0.0]]
-requires:   [> 0.10.0]
+depends:    [[unitt = 4.0.0-rc.1]]
+requires:   [>= 0.11.0]
 
 name: "artcism"
 description: "Exercism runner for Arturo Programming Language."
