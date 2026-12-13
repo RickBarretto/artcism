@@ -24,11 +24,10 @@
 
 **Installation**
 
-Run these commands from the Artcism checkout with Arturo 0.11. The temporary patch changes the installed Unitt release candidate for this user. It keeps the terminal renderer inside its module and resolves the worker path relative to the package. Apply it once per fresh installation. CI applies the same patch.
+Install Unitt v4 and Artcism with Arturo 0.11 or later.
 
 ```
 arturo -p install unitt 4.0.0-rc.1
-patch --forward --batch --fuzz=0 -d "$HOME/.arturo/packages/cache/unitt/4.0.0-rc.1" -p1 < patches/unitt-4.0.0-rc.1.patch
 arturo -p install artcism
 ```
 
