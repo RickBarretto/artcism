@@ -40,6 +40,6 @@ if standalone? ::
         delete.directory workspace
     ]
     if error? failure [
-        result: write.json.compact #[version: 3 status: "error" tests: [] message: take failure\message 65535] null
+        result: write.json.compact #[version: 3 status: "error" tests: [] message: strip take strip failure\message 65535] null
     ]
     write result join.path @[output "results.json"]

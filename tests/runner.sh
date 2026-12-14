@@ -21,7 +21,7 @@ describe "duplicate names" [
     ]
     it.skip.tags: "task:2" "skipped" [throw "never"]
     it.tags: "task:no" "empty" []
-    it.tags: ["task:1" "task:2"] "throws" [throw "oops"]
+    it.tags: ["task:1" "task:2"] "throws" [throw " \n oops \n "]
     it "long" [discard debug repeat "x" 510 expects -> true]
     it.tags: "task:3" .cases: #[args: [n] rows: [[1] [2]]] "table" [expects -> (debug n) > 0]
 ]
@@ -47,6 +47,17 @@ ensure -> r\tests\4\message = "oops"
 ensure -> (size r\tests\5\output) = 500
 ensure -> r\tests\6\output = "1 :integer\n"
 ensure -> r\tests\7\output = "2 :integer\n"'
+cat > whitespace.art <<'ART'
+import 'unitt!
+describe "whitespace" [
+    it "error" [throw " \n error message \n "]
+]
+ART
+arturo --no-color src/script.art whitespace.art out
+arturo --no-color -e 'r: read.json "out/results.json"
+ensure -> r\status = "error"
+ensure -> r\message = "error message"
+ensure -> r\tests\0\message = "error message"'
 printf '%s\n' 'panic.unstyled "bad exercise"' > broken.art
 arturo --no-color src/script.art broken.art
 arturo --no-color -e 'r: read.json "results.json"
