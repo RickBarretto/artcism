@@ -22,6 +22,7 @@ convert: method [node][
     ]
     entry: #[name: node\description status: status test_code: node\code]
     if status <> "pass" [
+        message: strip message
         entry\message: (empty? message)? -> "Test did not pass." -> message
     ]
     if key? node\attachments 'output [
@@ -73,13 +74,13 @@ report: method.public [document][
         ]
         some? tests 'entry [entry\status <> "pass"] [result\status: "fail"]
     ]
+    if key? result 'message [
+        result\message: strip take strip result\message 65535
+    ]
     if and? (result\status = "error") [some? tests 'entry -> entry\status <> "error"] [
         append 'tests #[name: "Test suite" status: "error" message: result\message test_code: ""]
         result\status: "fail"
         remove.key result 'message
-    ]
-    if key? result 'message [
-        result\message: take result\message 65535
     ]
     result
 ]
